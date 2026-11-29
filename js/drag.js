@@ -24,7 +24,7 @@
   // [{ key, a, b, isTree, hasArrow }]
   var edgeLinks = [];
 
-  var DRAG_R = 25;        // 图边从圆心起算的收缩距离（与 viz-graph.js 中 R+2 对齐）
+  var DRAG_R = 25;        // 图边从圆心起算的收缩距离（与 js/viz/graph/_shared.js 中 drawGraph 的 R+2 对齐）
   var ARROW_R = 34;       // 有向图箭头端收缩距离（R+9）
   var MATCH_TOL = 48;     // 边端点匹配节点圆心的容差（px，viewBox 坐标）
 

@@ -13,6 +13,7 @@
   DSV.defs = {};        // id -> 算法定义
   DSV.order = [];       // 注册顺序
   DSV.categories = [];  // 章节顺序（首次出现时记录）
+  DSV.h = {};           // 章节共享助手命名空间：js/viz/<章节>/_shared.js 挂到这里
 
   /**
    * 注册一个可视化算法

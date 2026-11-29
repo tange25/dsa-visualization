@@ -214,7 +214,13 @@ python -m http.server 8000
 
 ## 如何新增一个可视化主题
 
-站点采用注册制，新增主题只需在对应章节的 `js/viz-*.js` 末尾追加一个 `DSV.register({...})`，导航与搜索会自动生效，无需改动 `app.js` 与样式。
+站点采用「一个主题一个文件 + 清单注册」的组织方式：
+
+1. 在对应章节目录新建 `js/viz/<章节>/<id>.js`，文件内只写一个 `DSV.register({...})`；
+2. 在 `js/topics.js` 对应章节的 `files` 数组中登记文件名——**导航顺序 = 清单顺序**；
+3. 把 `js/topics.js` 的 `version` 改成新值，一次性刷新全部主题脚本的浏览器缓存。
+
+导航、搜索与章节分组会自动生效，无需改动 `app.js` 与样式。
 
 ```js
 DSV.register({
@@ -241,7 +247,18 @@ DSV.register({
 });
 ```
 
-> 参考实现模板：无状态算法见 `js/viz-recursion.js` 的 `rec-fact`；有状态算法见 `js/viz-graph.js`。修改过的 JS 文件记得同步更新 `index.html` 中对应的 `?v=` 版本参数，以便浏览器刷新缓存。
+### 复用章节公共助手
+
+每个章节目录下都有 `_shared.js`，存放本章多个主题共用的快照、布局与绘制助手，并导出到 `DSV.h.<章节 key>`。新主题需要时在文件顶部按需解构，不需要就省略：
+
+```js
+var H = DSV.h.sorting;
+var push = H.push, drawArr = H.drawArr, IN = H.IN;
+```
+
+只服务单个算法的助手（例如 AVL 的旋转修复、A* 的启发式构造）直接写在主题文件里，不放进 `_shared.js`。拆分时已按实际引用关系分好，新增主题照此约定即可。
+
+> 参考实现：无状态算法见 `js/viz/recursion/rec-fact.js`；有状态结构见 `js/viz/basic/stack-array.js`；带私有助手的主题见 `js/viz/indexing/avl.js`。
 
 ---
 
@@ -253,21 +270,43 @@ DSV.register({
 │   └── style.css          # 全站样式
 ├── js/
 │   ├── core.js            # 可视化引擎：DSV.register 注册表、KRender 渲染器、工具函数
-│   ├── viz-basics.js      # 基础结构：栈 / 队列 / 链表 / 栈应用
-│   ├── viz-recursion.js   # 递归：阶乘 / 反转 / 皇后 / 汉诺塔 / 斐波那契
-│   ├── viz-indexing1.js   # 索引结构一：BST / AVL / 红黑 / 伸展 / 跳表 / 查找 / 遍历 / Treap
-│   ├── viz-indexing2.js   # 索引结构二：哈希表 / B 树 / B+ 树
-│   ├── viz-sorting.js     # 排序：经典 10 种 + 外部排序 / 鸡尾酒 / 梳排序
-│   ├── viz-dp.js          # 动态规划：背包 / LCS / 编辑距离 / 矩阵连乘 / LIS / 石子合并
-│   ├── viz-strings.js     # 字符串算法：BM / KMP / Trie / 哈夫曼 / Rabin-Karp / Manacher / SA / AC
-│   ├── viz-heaps.js       # 堆结构：二叉堆 / 左倾堆 / 斜堆 / 二项队列 / 斐波那契堆 / 配对堆
-│   ├── viz-graph.js       # 图算法：BFS / DFS / 最短路 / 最小生成树 / 拓扑 / 关键路径 / 最大流等
-│   ├── viz-geo.js         # 几何算法：2D/3D 矩阵变换 / 凸包 / 最近点对
-│   └── viz-other.js       # 其他：并查集 / 线段树 / 树状数组 / 稀疏表 / 布隆过滤器 / LRU
+│   ├── drag.js            # 画布节点拖拽（树 / 图）
+│   ├── topics.js          # 主题清单：章节分组 + 加载顺序 + 统一版本号
+│   ├── loader.js          # 按清单顺序加载 js/viz 下全部模块，最后加载 app.js
+│   ├── app.js             # 应用主控：导航、输入区、播放器、伪代码高亮
+│   └── viz/
+│       ├── basic/         # 基础结构（9）：栈 / 队列 / 链表 / 栈应用
+│       ├── recursion/     # 递归（5）：阶乘 / 反转 / N 皇后 / 汉诺塔 / 斐波那契
+│       ├── indexing/      # 索引结构（16）：BST / AVL / 红黑 / 伸展 / 跳表 / 查找 / 遍历 / 哈希 / B 树
+│       ├── sorting/       # 排序（13）：经典 10 种 + 外部排序 / 鸡尾酒 / 梳排序
+│       ├── dp/            # 动态规划（8）：背包 / LCS / 编辑距离 / 矩阵连乘 / LIS / 石子合并
+│       ├── strings/       # 字符串算法（9）：BM / KMP / Trie / 哈夫曼 / RK / Manacher / SA / AC
+│       ├── heaps/         # 堆结构（6）：二叉堆 / 左倾堆 / 斜堆 / 二项队列 / 斐波那契堆 / 配对堆
+│       ├── graph/         # 图算法（16）：BFS / DFS / 最短路 / 最小生成树 / 拓扑 / 网络流等
+│       ├── geo/           # 几何算法（7）：2D/3D 矩阵变换 / 凸包 / 最近点对
+│       └── other/         # 其他（6）：并查集 / 线段树 / 树状数组 / 稀疏表 / 布隆 / LRU
 └── .gitignore
 ```
 
-脚本加载顺序（`index.html` 中固定）：`core` → `viz-basics` → `viz-recursion` → `viz-indexing1` → `viz-indexing2` → `viz-sorting` → `viz-dp` → `viz-strings` → `viz-heaps` → `viz-graph` → `viz-geo` → `viz-other` → `app`。
+每个章节目录内都是同一套结构：
+
+```
+js/viz/sorting/
+├── _shared.js        # 本章公共助手（导出到 DSV.h.sorting，供各主题按需解构）
+├── bubble.js         # 一个主题一个文件，每个文件只含一个 DSV.register
+├── selection.js
+├── insertion.js
+└── …
+```
+
+**维护约定**
+
+- 一个文件只注册一个主题；文件名 = 主题 `id`，便于反查与全局搜索
+- 章节公共代码只能进 `_shared.js`；只服务单个算法的助手留在该主题文件内
+- 导航顺序由 `js/topics.js` 的 `files` 数组决定，不在文件名里做序号
+- 新增 / 删除 / 重命名主题文件后，同步更新 `topics.js` 清单与 `version`
+
+脚本加载顺序由清单统一控制：`core` → `drag` → `topics` / `loader` → 各章 `_shared.js` 与主题文件 → `app`。加载器使用 `script.async = false` 保证顺序，双击 `index.html`（`file://`）同样可用，无需构建。
 
 ---
 
@@ -289,8 +328,9 @@ DSV.register({
 
 - **零依赖**：算法逻辑与 SVG 渲染全部原生实现，无 jQuery / 无框架 / 无构建工具
 - **渲染引擎**：`core.js` 内置 KRender，节点与连线支持过渡动画；状态颜色与右侧图例一一对应
+- **模块加载**：`js/topics.js` 是唯一清单，`loader.js` 按顺序注入各主题脚本；`DSV.h.<章节>` 存放章节公共助手
 - **字体**：标题 / 正文 / 代码字体经 jsDelivr CDN 按需加载，网络不可用时回退系统字体
-- **缓存控制**：`index.html` 中每个脚本带 `?v=` 版本参数，修改 JS 后改位即可强制刷新
+- **缓存控制**：`index.html` 中 core / drag / topics / loader 带 `?v=`；`js/viz/**` 由 loader 统一追加 `topics.js` 的 `version`。改完任一主题后更新一次 `version` 即可
 
 ---
 
